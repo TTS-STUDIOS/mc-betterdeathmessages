@@ -35,6 +35,18 @@ public final class ConfigManager {
     /** Active locale (ISO-639-1 two-letter code, lowercase). Default "en". */
     public String language() { return cfg.getString("language", "en").toLowerCase(java.util.Locale.ROOT); }
 
+    /** Zone that decides when "today" ends for first blood / first death; the server's own when unset or wrong. */
+    public java.time.ZoneId timezone() {
+        String id = cfg.getString("timezone", "");
+        if (id == null || id.isBlank()) return java.time.ZoneId.systemDefault();
+        try {
+            return java.time.ZoneId.of(id.trim());
+        } catch (java.time.DateTimeException bad) {
+            plugin.getLogger().warning("timezone '" + id + "' is not a valid zone id; using the server's.");
+            return java.time.ZoneId.systemDefault();
+        }
+    }
+
     public java.util.List<String> disabledWorlds() { return cfg.getStringList("disabled-worlds"); }
 
     public boolean lastWordsEnabled()  { return cfg.getBoolean("last-words.enabled", true); }

@@ -7,6 +7,9 @@ import com.google.gson.reflect.TypeToken;
 
 import java.io.*;
 import java.lang.reflect.Type;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -20,6 +23,7 @@ public class DeathStatsService {
 
     private final File dataFile;
     private final Map<UUID, PlayerDeathStats> stats = new ConcurrentHashMap<>();
+    private volatile boolean dirty;
 
     public DeathStatsService(File dataFolder) {
         this.dataFile = new File(dataFolder, "deaths.json");
@@ -51,20 +55,43 @@ public class DeathStatsService {
         }
     }
 
+    /** Something changed since the last write; the periodic saver picks it up. */
+    public void markDirty() { dirty = true; }
+
+    /** Writes only when something changed. */
+    public synchronized void saveIfDirty() {
+        if (dirty) save();
+    }
+
     // Synchronized with record(): two deaths at once wrote the file together.
+    // Written to a temp file and moved over, so a crash mid-write never leaves a half file.
     public synchronized void save() {
+        dirty = false;
         Map<String, PlayerDeathStats> serializable = new HashMap<>();
         stats.forEach((uuid, s) -> serializable.put(uuid.toString(), s));
-        try (Writer w = new FileWriter(dataFile)) {
+        File tmp = new File(dataFile.getParentFile(), dataFile.getName() + ".tmp");
+        try (Writer w = new OutputStreamWriter(new FileOutputStream(tmp), java.nio.charset.StandardCharsets.UTF_8)) {
             GSON.toJson(serializable, w);
         } catch (IOException e) {
+            dirty = true;
+            throw new UncheckedIOException(e);
+        }
+        try {
+            try {
+                Files.move(tmp.toPath(), dataFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tmp.toPath(), dataFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            dirty = true;
             throw new UncheckedIOException(e);
         }
     }
 
     public void load() {
         if (!dataFile.exists()) return;
-        try (Reader r = new FileReader(dataFile)) {
+        try (Reader r = new InputStreamReader(new FileInputStream(dataFile), java.nio.charset.StandardCharsets.UTF_8)) {
             Map<String, PlayerDeathStats> loaded = GSON.fromJson(r, STRING_MAP_TYPE);
             if (loaded != null) {
                 loaded.forEach((k, v) -> stats.put(UUID.fromString(k), v));
