@@ -12,6 +12,10 @@ language: en
 # "◈ Deaths:". Example for a network style: "<dark_red>☠ Muertes <dark_gray>»"
 chat-prefix: ""
 
+# Zone that decides when "today" ends for the first-blood and first-death-of-the-day
+# lines (a tz database id, e.g. America/Mexico_City). Empty uses the server's own zone.
+timezone: ""
+
 # ============================================================
 # LAST WORDS  (v1.1.0)
 # ============================================================

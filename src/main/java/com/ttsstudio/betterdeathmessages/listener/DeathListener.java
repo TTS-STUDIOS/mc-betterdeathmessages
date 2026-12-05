@@ -23,6 +23,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -57,6 +58,13 @@ public class DeathListener implements Listener {
         } catch (Throwable t) {
             plugin.getLogger().log(Level.WARNING,
                 "Failed to build custom death message; falling back to default.", t);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onShoot(EntityShootBowEvent event) {
+        if (event.getEntity() instanceof Player) {
+            plugin.getArrowWeapons().shot(event.getProjectile().getUniqueId(), event.getBow());
         }
     }
 
@@ -99,7 +107,9 @@ public class DeathListener implements Listener {
                 weapon = p.getInventory().getItemInMainHand().clone();
             } else if (damager instanceof Projectile proj && proj.getShooter() instanceof Player p && !isNpc(p)) {
                 playerKiller = p;
-                weapon = p.getInventory().getItemInMainHand().clone();
+                // The bow it left, not what the shooter holds by now
+                ItemStack bow = plugin.getArrowWeapons().bowOf(proj.getUniqueId());
+                weapon = bow != null ? bow : p.getInventory().getItemInMainHand().clone();
             } else {
                 mobKiller = killerBehind(damager);
             }
@@ -241,7 +251,7 @@ public class DeathListener implements Listener {
                 }
             }
 
-            plugin.getDeathStatsService().save();
+            plugin.getDeathStatsService().markDirty();
         }).exceptionally(ex -> {
             // Disk-write or stats-update failure on the async thread must not be
             // swallowed silently — surface it so admins can react.

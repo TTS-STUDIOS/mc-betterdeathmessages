@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.4.7] — 2026-12-05
+
+### Added
+- `timezone` in `config.yml` (a zone id such as `America/Mexico_City`) sets when "today" ends for the first-blood and first-death-of-the-day lines. Empty keeps the server's own zone.
+
+### Fixed
+- A crash in the middle of a death can no longer wipe your stats: `deaths.json` is written to a temporary file and moved into place, and goes to disk at most once a minute (and on shutdown) instead of on every death.
+- A kill with an arrow names the bow that shot it, not the item the shooter holds by the time the victim dies.
+
 ## [1.4.6] — 2026-11-15
 
 ### Added

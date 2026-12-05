@@ -1,6 +1,7 @@
 package com.ttsstudio.betterdeathmessages.tracker;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -8,18 +9,27 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FirstDeathTracker {
 
     private final Set<UUID> diedToday = ConcurrentHashMap.newKeySet();
-    private volatile LocalDate currentDate = LocalDate.now();
+    private final ZoneId zone;
+    private volatile LocalDate currentDate;
 
-    public boolean isFirstTodayAndRecord(UUID uuid) {
-        refreshIfNewDay();
-        return diedToday.add(uuid);
+    public FirstDeathTracker() {
+        this(ZoneId.systemDefault());
     }
 
-    private void refreshIfNewDay() {
-        LocalDate today = LocalDate.now();
+    public FirstDeathTracker(ZoneId zone) {
+        this.zone = zone;
+        this.currentDate = LocalDate.now(zone);
+    }
+
+    public boolean isFirstTodayAndRecord(UUID uuid) {
+        return isFirstTodayAndRecord(uuid, LocalDate.now(zone));
+    }
+
+    boolean isFirstTodayAndRecord(UUID uuid, LocalDate today) {
         if (!today.equals(currentDate)) {
             currentDate = today;
             diedToday.clear();
         }
+        return diedToday.add(uuid);
     }
 }

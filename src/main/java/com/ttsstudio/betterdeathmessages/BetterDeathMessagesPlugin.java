@@ -35,6 +35,8 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
     private KillStreakBroadcaster killStreakBroadcaster;
     private FirstBloodTracker firstBloodTracker;
     private volatile KillFarmGuard killFarmGuard;
+    private final com.ttsstudio.betterdeathmessages.tracker.ArrowWeapons arrowWeapons =
+        new com.ttsstudio.betterdeathmessages.tracker.ArrowWeapons(512);
 
     @Override
     public void onEnable() {
@@ -50,7 +52,7 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
         deathStatsService = new DeathStatsService(getDataFolder());
         deathStatsService.load();
 
-        firstDeathTracker = new FirstDeathTracker();
+        firstDeathTracker = new FirstDeathTracker(configManager.timezone());
 
         // Last Words cache + capture listener (privacy-first, public chat only).
         long cacheSeconds = configManager.lastWordsCacheSeconds();
@@ -63,7 +65,7 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
         killStreakBroadcaster = thresholds.isEmpty()
             ? new KillStreakBroadcaster(java.util.List.of(3, 5, 10, 20))
             : new KillStreakBroadcaster(thresholds);
-        firstBloodTracker = new FirstBloodTracker();
+        firstBloodTracker = new FirstBloodTracker(configManager.timezone());
         killFarmGuard = newFarmGuard();
 
         getServer().getPluginManager().registerEvents(new DeathListener(this), this);
@@ -73,6 +75,10 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
             com.ttsstudio.sdk.scheduler.Scheduler.asyncTimer(
                 this, t -> lastWordsCache.purgeExpired(), 20L * 60L, 20L * 60L);
         }
+
+        // Stats go to disk at most once a minute (and on disable), not on every death.
+        com.ttsstudio.sdk.scheduler.Scheduler.asyncTimer(
+            this, t -> saveStats(), 20L * 60L, 20L * 60L);
 
         var deathsCmd = getCommand("deaths");
         if (deathsCmd != null) deathsCmd.setExecutor(new DeathsCommand(this));
@@ -95,6 +101,14 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
             .hook(configManager.lastWordsEnabled() ? "LastWords" : null)
             .ready(Duration.ofMillis(System.currentTimeMillis() - startTime))
             .emit();
+    }
+
+    private void saveStats() {
+        try {
+            deathStatsService.saveIfDirty();
+        } catch (RuntimeException e) {
+            getLogger().log(java.util.logging.Level.WARNING, "Failed to persist death stats.", e);
+        }
     }
 
     /** Built on enable and on reload; PlaceholderAPI lines only when PAPI is there. */
@@ -161,4 +175,5 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
     public KillStreakBroadcaster getKillStreakBroadcaster() { return killStreakBroadcaster; }
     public FirstBloodTracker getFirstBloodTracker()         { return firstBloodTracker; }
     public KillFarmGuard getKillFarmGuard()                 { return killFarmGuard; }
+    public com.ttsstudio.betterdeathmessages.tracker.ArrowWeapons getArrowWeapons() { return arrowWeapons; }
 }

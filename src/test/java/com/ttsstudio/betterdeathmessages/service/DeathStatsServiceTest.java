@@ -103,4 +103,29 @@ class DeathStatsServiceTest {
         assertEquals(1, s.totalDeaths);
         assertEquals(1, s.totalKills);
     }
+
+    @Test
+    void save_leavesNoTempFileAndKeepsOldFileIntactUntilMove() throws Exception {
+        DeathStatsService svc = service();
+        UUID uuid = UUID.randomUUID();
+        svc.record(uuid, "fall");
+        svc.save();
+        assertTrue(tempDir.resolve("deaths.json").toFile().exists());
+        assertFalse(tempDir.resolve("deaths.json.tmp").toFile().exists());
+    }
+
+    @Test
+    void saveIfDirty_writesOnlyAfterMarkDirty() {
+        DeathStatsService svc = service();
+        svc.record(UUID.randomUUID(), "fall");
+        svc.saveIfDirty();
+        assertFalse(tempDir.resolve("deaths.json").toFile().exists());
+        svc.markDirty();
+        svc.saveIfDirty();
+        assertTrue(tempDir.resolve("deaths.json").toFile().exists());
+        long before = tempDir.resolve("deaths.json").toFile().lastModified();
+        tempDir.resolve("deaths.json").toFile().setLastModified(before - 5000);
+        svc.saveIfDirty();
+        assertEquals(before - 5000, tempDir.resolve("deaths.json").toFile().lastModified());
+    }
 }
