@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** The bow an arrow left, so a kill reads "with Bow" even if the shooter has switched items since. */
 public final class ArrowWeapons {
 
     private final Map<UUID, ItemStack> shots;
@@ -24,7 +23,6 @@ public final class ArrowWeapons {
         if (bow != null) shots.put(projectile, bow.clone());
     }
 
-    /** The bow that fired this projectile, or {@code null} when it was not seen leaving one. */
     public synchronized ItemStack bowOf(UUID projectile) {
         ItemStack bow = shots.get(projectile);
         return bow == null ? null : bow.clone();

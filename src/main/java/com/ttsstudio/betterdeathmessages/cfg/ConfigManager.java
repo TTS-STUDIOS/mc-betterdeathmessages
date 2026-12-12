@@ -23,7 +23,6 @@ public final class ConfigManager {
 
     private com.ttsstudio.betterdeathmessages.service.InventoryWorth inventoryWorth;
 
-    /** Item prices for {inventory_value}; rebuilt on every reload. */
     public com.ttsstudio.betterdeathmessages.service.InventoryWorth inventoryWorth() {
         if (inventoryWorth == null) {
             inventoryWorth = com.ttsstudio.betterdeathmessages.service.InventoryWorth.from(
@@ -32,10 +31,8 @@ public final class ConfigManager {
         return inventoryWorth;
     }
 
-    /** Active locale (ISO-639-1 two-letter code, lowercase). Default "en". */
     public String language() { return cfg.getString("language", "en").toLowerCase(java.util.Locale.ROOT); }
 
-    /** Zone that decides when "today" ends for first blood / first death; the server's own when unset or wrong. */
     public java.time.ZoneId timezone() {
         String id = cfg.getString("timezone", "");
         if (id == null || id.isBlank()) return java.time.ZoneId.systemDefault();
@@ -73,7 +70,6 @@ public final class ConfigManager {
     }
     public boolean firstBloodEnabled() { return cfg.getBoolean("first-blood.enabled", true); }
 
-    /** -1 = global broadcast, >0 = radius in blocks within same world. */
     public int broadcastRadius() { return cfg.getInt("broadcast.radius", -1); }
 
     public boolean deathSoundEnabled() { return cfg.getBoolean("death-sound.enabled", true); }

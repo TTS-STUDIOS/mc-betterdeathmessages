@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Prices what a player was carrying, from config.yml#inventory-value. */
 public final class InventoryWorth {
 
     private final Map<String, Double> prices;
@@ -34,7 +33,6 @@ public final class InventoryWorth {
         return new InventoryWorth(prices, def);
     }
 
-    /** Price of one item of this material. */
     public double priceOf(String material) {
         if (material == null) return 0.0;
         Double v = prices.get(material.toUpperCase(Locale.ROOT));

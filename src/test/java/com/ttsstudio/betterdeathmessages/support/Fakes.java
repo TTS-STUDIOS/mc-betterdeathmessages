@@ -11,7 +11,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Bukkit entities for unit tests, without a server: each answers only what it was given. */
 public final class Fakes {
 
     private Fakes() {}
@@ -51,7 +50,6 @@ public final class Fakes {
         return player(name, npc, !npc, killer);
     }
 
-    /** online = in the server's player list; a Citizens NPC never is, with or without its metadata. */
     public static Player player(String name, boolean npc, boolean online, Player killer) {
         Map<String, Object> a = new HashMap<>();
         if (online) a.put("isOnline", true);

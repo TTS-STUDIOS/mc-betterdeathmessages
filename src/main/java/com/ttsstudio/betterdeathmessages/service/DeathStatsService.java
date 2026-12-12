@@ -44,7 +44,6 @@ public class DeathStatsService {
         recordKill(uuid, true);
     }
 
-    /** A farmed kill still counts as a kill, but leaves the streak where it was. */
     public synchronized void recordKill(UUID uuid, boolean raisesStreak) {
         PlayerDeathStats s = get(uuid);
         s.totalKills++;
@@ -55,16 +54,12 @@ public class DeathStatsService {
         }
     }
 
-    /** Something changed since the last write; the periodic saver picks it up. */
     public void markDirty() { dirty = true; }
 
-    /** Writes only when something changed. */
     public synchronized void saveIfDirty() {
         if (dirty) save();
     }
 
-    // Synchronized with record(): two deaths at once wrote the file together.
-    // Written to a temp file and moved over, so a crash mid-write never leaves a half file.
     public synchronized void save() {
         dirty = false;
         Map<String, PlayerDeathStats> serializable = new HashMap<>();
@@ -99,7 +94,6 @@ public class DeathStatsService {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } catch (RuntimeException unreadable) {
-            // A damaged deaths.json must not stop the plugin from starting.
             File aside = new File(dataFile.getParentFile(), "deaths.json.broken");
             dataFile.renameTo(aside);
             java.util.logging.Logger.getLogger("BetterDeathMessages").warning(

@@ -38,7 +38,6 @@ import java.util.logging.Level;
 public class DeathListener implements Listener {
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
-    /** Metadata another plugin sets on a player right before killing him to keep this death out of chat and stats. */
     public static final String SILENT = "bdm-silent";
     private final BetterDeathMessagesPlugin plugin;
 
@@ -48,11 +47,6 @@ public class DeathListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent event) {
-        // Defensive wrap: a failure while building/broadcasting the custom
-        // death message (weapon meta, biome lookup, MiniMessage parse, etc.)
-        // must never propagate out of a MONITOR handler — that would spam the
-        // console and could disrupt the death flow. On error we keep whatever
-        // death message is currently set (vanilla or already-applied custom).
         try {
             handleDeath(event);
         } catch (Throwable t) {
@@ -85,14 +79,10 @@ public class DeathListener implements Listener {
 
     private void handleDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();
-        // A Citizens NPC (a combat-logger stand-in, a guard) is not a player: no line, no stats.
-        // Whoever spawned it speaks for it (CombatLogger sends its own).
-        // Another plugin that kills on purpose (a combat-logger penalty on rejoin) and speaks for itself
         if (isNpc(victim) || victim.hasMetadata(SILENT)) {
             Texts.deathMessage(event, null);
             return;
         }
-        // Worlds listed in disabled-worlds keep the vanilla message and are left out of stats and sounds
         if (WorldRules.disabled(plugin.getConfigManager().disabledWorlds(), victim.getWorld().getName())) return;
         EntityDamageEvent lastDmg = victim.getLastDamageCause();
 
@@ -107,7 +97,6 @@ public class DeathListener implements Listener {
                 weapon = p.getInventory().getItemInMainHand().clone();
             } else if (damager instanceof Projectile proj && proj.getShooter() instanceof Player p && !isNpc(p)) {
                 playerKiller = p;
-                // The bow it left, not what the shooter holds by now
                 ItemStack bow = plugin.getArrowWeapons().bowOf(proj.getUniqueId());
                 weapon = bow != null ? bow : p.getInventory().getItemInMainHand().clone();
             } else {
@@ -119,7 +108,6 @@ public class DeathListener implements Listener {
             ? lastDmg.getCause()
             : EntityDamageEvent.DamageCause.CUSTOM;
 
-        // An end crystal, TNT, lava or a fall after a hit: the server still knows who did it
         String indirectCause = null;
         if (playerKiller == null && mobKiller == null) {
             Player credited = creditedKiller(victim);
@@ -174,10 +162,8 @@ public class DeathListener implements Listener {
 
         Texts.deathMessage(event, message);
 
-        // Radius-filtered broadcast
         int broadcastRadius = plugin.getConfigManager().broadcastRadius();
         if (broadcastRadius > 0) {
-            // Override Paper's global broadcast with a radius-limited one
             Texts.deathMessage(event, null);
             Location deathLoc = victim.getLocation();
             Component finalMsg = message;
@@ -189,14 +175,12 @@ public class DeathListener implements Listener {
             }
         }
 
-        // Death sound to nearby players
         if (plugin.getConfigManager().deathSoundEnabled()) {
             String soundName = plugin.getConfigManager().deathSoundType();
             float volume = plugin.getConfigManager().deathSoundVolume();
             float pitch  = plugin.getConfigManager().deathSoundPitch();
             int soundRadius = plugin.getConfigManager().deathSoundRadius();
             Location deathLoc = victim.getLocation();
-            // Name or key, resolved per version by the SDK (Sound.valueOf breaks across versions).
             if (!Sounds.exists(soundName)) {
                 plugin.getLogger().warning("Invalid death-sound.sound value: " + soundName);
             } else {
@@ -210,7 +194,6 @@ public class DeathListener implements Listener {
         }
 
         final Player finalKiller   = playerKiller;
-        // Decided here, in event order, so two deaths in the same tick see each other
         final boolean raisesStreak = playerKiller != null && plugin.getKillFarmGuard()
             .counts(playerKiller.getUniqueId(), victim.getUniqueId(), System.currentTimeMillis());
         final String finalCategory = category;
@@ -223,7 +206,6 @@ public class DeathListener implements Listener {
                 plugin.getDeathStatsService().recordKill(finalKiller.getUniqueId(), raisesStreak);
                 int streak = plugin.getDeathStatsService().get(finalKiller.getUniqueId()).currentKillStreak;
 
-                // Kill streak milestone broadcast
                 if (raisesStreak && plugin.getConfigManager().killStreakEnabled()
                         && plugin.getKillStreakBroadcaster().isMilestone(streak)) {
                     String streakKey = String.valueOf(streak);
@@ -236,7 +218,6 @@ public class DeathListener implements Listener {
                     }
                 }
 
-                // First blood of the day
                 if (plugin.getConfigManager().firstBloodEnabled()
                         && plugin.getFirstBloodTracker().isFirstTodayAndRecord()) {
                     String raw = plugin.getMessages().getTemplates()
@@ -253,8 +234,6 @@ public class DeathListener implements Listener {
 
             plugin.getDeathStatsService().markDirty();
         }).exceptionally(ex -> {
-            // Disk-write or stats-update failure on the async thread must not be
-            // swallowed silently — surface it so admins can react.
             plugin.getLogger().log(Level.WARNING, "Failed to persist death stats asynchronously.", ex);
             return null;
         });
@@ -269,36 +248,25 @@ public class DeathListener implements Listener {
         }
     }
 
-    /**
-     * Citizens (and most NPC plugins) tag their entities with the "NPC" metadata, but a dying Citizens NPC (a Sentinel
-     * guard) has lost it by the time the death event reaches us. An NPC player is never in the online list either.
-     */
     public static boolean isNpc(Entity entity) {
         if (entity == null) return false;
         return entity.hasMetadata("NPC") || (entity instanceof Player p && !p.isOnline());
     }
 
-    /** The player the server credits with this death (getKiller), when it is someone else and a real player. */
     public static Player creditedKiller(Player victim) {
         Player killer = victim.getKiller();
         if (killer == null || killer.getUniqueId().equals(victim.getUniqueId()) || isNpc(killer)) return null;
         return killer;
     }
 
-    /**
-     * The mob a death is credited to: the skeleton, not its arrow; the evoker, not its fangs.
-     * Lightning, TNT or a falling block credit nobody, so the damage type picks the message.
-     */
     static Entity killerBehind(Entity damager) {
         if (damager instanceof Projectile proj) {
-            // An arrow whose shooter is gone still reads better than "died in mysterious ways"
             return proj.getShooter() instanceof LivingEntity shooter ? shooter : proj;
         }
         if (damager instanceof EvokerFangs fangs) return fangs.getOwner();
         return damager instanceof LivingEntity ? damager : null;
     }
 
-    /** Damage sources exist from 1.20.4; before that the cause alone picks the message. */
     private static String damageType(EntityDamageEvent event) {
         if (event == null) return null;
         java.lang.reflect.Method getSource = Reflect.findMethod(EntityDamageEvent.class, "getDamageSource");

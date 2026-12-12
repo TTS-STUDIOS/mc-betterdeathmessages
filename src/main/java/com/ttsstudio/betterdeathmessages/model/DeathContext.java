@@ -12,12 +12,12 @@ public record DeathContext(
     @Nullable Player playerKiller,
     @Nullable Entity mobKiller,
     EntityDamageEvent.DamageCause cause,
-    @Nullable String damageType,   // "cactus", "lightning_bolt"… — reliable where cause is CUSTOM
+    @Nullable String damageType,
     @Nullable ItemStack weapon,
     double fallDistance,
     String biome,
     Location deathLocation,
     String dimension,
-    double inventoryValue,  // priced from config.yml#inventory-value
-    @Nullable String indirectCause // "explosion", "fall"… when the killer was credited without landing the blow
+    double inventoryValue,
+    @Nullable String indirectCause
 ) {}

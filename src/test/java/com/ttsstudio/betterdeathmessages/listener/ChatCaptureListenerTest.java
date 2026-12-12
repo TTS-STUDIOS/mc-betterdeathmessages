@@ -16,7 +16,6 @@ class ChatCaptureListenerTest {
         assertTrue(ChatCaptureListener.isPublic(Set.of("Alex", "Steve", "console"), ONLINE));
     }
 
-    // A channel plugin (ChattyChannels) rebuilds the audience with players only.
     @Test
     void channelPluginGlobalChat_playersWithoutConsole_isPublic() {
         assertTrue(ChatCaptureListener.isPublic(Set.of("Alex", "Steve"), ONLINE));

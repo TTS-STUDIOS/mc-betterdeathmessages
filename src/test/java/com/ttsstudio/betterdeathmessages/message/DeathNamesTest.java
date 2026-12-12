@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 1.4.2: names in the client's language, named mobs, kills credited after the fact, NPCs, PAPI values. */
 class DeathNamesTest {
 
     private static final String LANG = String.join("\n",
@@ -74,8 +73,6 @@ class DeathNamesTest {
         return PlainTextComponentSerializer.plainText().serialize(c);
     }
 
-    // ---- a) names the client translates ----
-
     @Test
     void materialsGetTheClientsTranslationKey() {
         assertEquals("item.minecraft.diamond_sword", Names.materialKey(Material.DIAMOND_SWORD));
@@ -114,8 +111,6 @@ class DeathNamesTest {
         assertFalse(plain(out).contains("ZOMBIE"));
     }
 
-    // ---- b) mobs with their own name ----
-
     @Test
     void aNamedMobIsCalledByItsNameWithItsColours() {
         Entity anzu = Fakes.mob(EntityType.PHANTOM, "§6Anzu, el Ladrón de la Tabla");
@@ -139,8 +134,6 @@ class DeathNamesTest {
         assertEquals("Steve cayó ante <click:run_command:'/op me'>Firulais.", plain(out));
         assertFalse(GsonComponentSerializer.gson().serialize(out).contains("clickEvent"));
     }
-
-    // ---- c) kills credited after the fact ----
 
     @Test
     void aCrystalKillNamesWhoSetItOff() {
@@ -180,8 +173,6 @@ class DeathNamesTest {
         assertNull(DeathListener.creditedKiller(Fakes.player("Steve", false, Fakes.player("Guardia", true, null))));
     }
 
-    // ---- d) NPCs are not players ----
-
     @Test
     void citizensNpcsAreRecognised() {
         assertTrue(DeathListener.isNpc(Fakes.player("CombatLogger", true, null)));
@@ -191,7 +182,6 @@ class DeathNamesTest {
 
     @Test
     void aDyingNpcThatLostItsMetadataIsStillAnNpc() {
-        // Citizens 2.0.42 + Sentinel: at MONITOR the dying bot no longer has "NPC", but it is not an online player.
         Player bot = Fakes.player("CIT-213f728679a7", false, false, null);
         assertTrue(DeathListener.isNpc(bot));
         assertNull(DeathListener.creditedKiller(Fakes.player("Steve", false, bot)));
@@ -208,8 +198,6 @@ class DeathNamesTest {
         Component out = picker(null).pick(ctx(Fakes.player("Steve"), null, guard, DamageCause.ENTITY_ATTACK, null));
         assertEquals("Steve cayó ante Guardia.", plain(out));
     }
-
-    // ---- e) PlaceholderAPI values of the killer ----
 
     @Test
     void theKillersPlaceholderFillsTheLine() {

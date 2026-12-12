@@ -127,7 +127,6 @@ class DeathCategoryResolverTest {
 
     @Test
     void damageTypeWinsOverACustomCause() {
-        // /damage and other plugins deliver cactus and lightning with cause CUSTOM
         assertEquals("cactus", DeathCategoryResolver.resolve(false, false, "", "CUSTOM", "cactus"));
         assertEquals("lightning", DeathCategoryResolver.resolve(false, false, "", "CUSTOM", "lightning_bolt"));
         assertEquals("freeze", DeathCategoryResolver.resolve(false, false, "", "CUSTOM", "freeze"));

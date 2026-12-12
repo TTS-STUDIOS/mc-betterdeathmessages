@@ -6,15 +6,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
 
-/**
- * Short-lived per-player cache for the most recent public chat message.
- * The cached message is used by the death listener to inject the
- * {@code {last_words}} token in death message templates.
- *
- * <p>Privacy: only public chat messages are inserted here (see
- * {@code ChatCaptureListener}); whispers and channel-restricted messages
- * never reach this cache. Entries expire automatically after {@code ttlMillis}.
- */
 public class LastWordsCache {
 
     private final Map<UUID, Entry> data = new ConcurrentHashMap<>();

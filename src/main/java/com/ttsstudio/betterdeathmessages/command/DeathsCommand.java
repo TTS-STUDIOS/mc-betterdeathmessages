@@ -99,14 +99,11 @@ public class DeathsCommand implements CommandExecutor {
         for (int i = start; i < end; i++) {
             var entry = sorted.get(i);
             String name = null;
-            // Try to find the player in online players first (non-blocking)
             org.bukkit.entity.Player online = Bukkit.getPlayer(entry.getKey());
             if (online != null) {
                 name = online.getName();
             }
-            // Fall back to cached offline player lookup by name (avoids blocking I/O)
             if (name == null) {
-                // By UUID this reads the server's own cache: no web request.
                 name = Bukkit.getOfflinePlayer(entry.getKey()).getName();
             }
             if (name == null) {

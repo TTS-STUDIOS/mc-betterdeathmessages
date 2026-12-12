@@ -7,11 +7,6 @@ public class DeathCategoryResolver {
         return resolve(hasPvpKiller, hasMobKiller, entityType, causeName, null);
     }
 
-    /**
-     * The damage type is checked before the cause: damage that does not come from a block or an
-     * entity in the world (the /damage command, other plugins) arrives with cause CUSTOM even
-     * when its type says cactus or lightning.
-     */
     public static String resolve(boolean hasPvpKiller, boolean hasMobKiller,
                                   String entityType, String causeName, String damageType) {
         if (hasPvpKiller) return "pvp";

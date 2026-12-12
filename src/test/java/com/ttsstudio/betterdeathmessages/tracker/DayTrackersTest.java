@@ -30,7 +30,6 @@ class DayTrackersTest {
 
     @Test
     void zoneDecidesTheDay() {
-        // 06:00 in Madrid on the 5th is still the 4th in Mexico City
         var utc = java.time.ZonedDateTime.of(2026, 12, 5, 5, 0, 0, 0, java.time.ZoneId.of("UTC"));
         assertEquals(LocalDate.of(2026, 12, 4), utc.withZoneSameInstant(java.time.ZoneId.of("America/Mexico_City")).toLocalDate());
         assertEquals(LocalDate.of(2026, 12, 5), utc.withZoneSameInstant(java.time.ZoneId.of("Europe/Madrid")).toLocalDate());

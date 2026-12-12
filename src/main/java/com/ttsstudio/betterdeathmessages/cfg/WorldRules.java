@@ -3,7 +3,6 @@ package com.ttsstudio.betterdeathmessages.cfg;
 import java.util.List;
 import java.util.Locale;
 
-/** Worlds where the plugin stays out of the way: vanilla death message, no stats, no sound. */
 public final class WorldRules {
     private WorldRules() {}
 

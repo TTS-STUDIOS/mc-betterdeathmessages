@@ -54,11 +54,9 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
 
         firstDeathTracker = new FirstDeathTracker(configManager.timezone());
 
-        // Last Words cache + capture listener (privacy-first, public chat only).
         long cacheSeconds = configManager.lastWordsCacheSeconds();
         lastWordsCache = new LastWordsCache(cacheSeconds * 1000L);
 
-        // MessagePicker is rebuilt here so it has the cache + lang templates.
         messagePicker = newPicker();
 
         java.util.List<Integer> thresholds = configManager.killStreakThresholds();
@@ -71,12 +69,10 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new DeathListener(this), this);
         if (configManager.lastWordsEnabled()) {
             Chat.onPublicMessage(this, new ChatCaptureListener(lastWordsCache));
-            // Periodic janitor: drop expired entries every minute.
             com.ttsstudio.sdk.scheduler.Scheduler.asyncTimer(
                 this, t -> lastWordsCache.purgeExpired(), 20L * 60L, 20L * 60L);
         }
 
-        // Stats go to disk at most once a minute (and on disable), not on every death.
         com.ttsstudio.sdk.scheduler.Scheduler.asyncTimer(
             this, t -> saveStats(), 20L * 60L, 20L * 60L);
 
@@ -111,7 +107,6 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
         }
     }
 
-    /** Built on enable and on reload; PlaceholderAPI lines only when PAPI is there. */
     private MessagePicker newPicker() {
         boolean papi = getServer().getPluginManager().isPluginEnabled("PlaceholderAPI");
         return new MessagePicker(messageManager.getTemplates(), configManager.raw(), lastWordsCache,
@@ -130,10 +125,8 @@ public final class BetterDeathMessagesPlugin extends JavaPlugin {
     public void reload() {
         configManager.reload();
         messageManager.reload();
-        // Rebuild picker so it picks up the reloaded messages + plugin config.
         messagePicker = newPicker();
 
-        // Rebuild kill streak broadcaster with new threshold config.
         java.util.List<Integer> thresholds = configManager.killStreakThresholds();
         killStreakBroadcaster = thresholds.isEmpty()
             ? new KillStreakBroadcaster(java.util.List.of(3, 5, 10, 20))

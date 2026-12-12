@@ -18,10 +18,8 @@ class LastWordsCacheTest {
 
         cache.put(uuid, "hola");
 
-        // Same instant
         assertEquals(Optional.of("hola"), cache.get(uuid));
 
-        // Just inside TTL boundary
         clock.set(1_000L + 5_000L);
         assertEquals(Optional.of("hola"), cache.get(uuid));
     }
@@ -47,7 +45,6 @@ class LastWordsCacheTest {
 
         cache.put(uuid, "hola");
 
-        // ttlMillis + 1 past the put timestamp → expired
         clock.set(5_001L);
         assertEquals(Optional.empty(), cache.get(uuid));
     }
@@ -69,7 +66,6 @@ class LastWordsCacheTest {
         clock.set(4_000L);
         cache.put(fresh, "new");
 
-        // Advance so 'expired' is past TTL but 'fresh' is still inside
         clock.set(6_000L);
         cache.purgeExpired();
 
