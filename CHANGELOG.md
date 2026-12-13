@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [1.4.8] — 2026-12-14
+## [1.4.8] — 2026-12-13
 
 ### Changed
 - Code cleanup, no functional changes. Config and language files keep their comments.
