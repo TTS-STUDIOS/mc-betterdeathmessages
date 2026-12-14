@@ -1,129 +1,72 @@
 > 🌐 **English** · [Español](es/PlaceholderAPI.md)
 
-# 📊 PlaceholderAPI Integration
+# 📊 PlaceholderAPI
 
-BetterDeathMessages registers its own `bdm` expansion on enable — no separate ecloud download required. The placeholders work in any PAPI-compatible plugin: scoreboards, TAB lists, chat formats, HUDs, holograms, anywhere.
+The `bdm` expansion is inside the BetterDeathMessages jar. Install [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/), restart the server, and the four placeholders below work in any plugin that reads PlaceholderAPI: scoreboards, TAB, chat formats, holograms.
+
+There is nothing to download with `/papi ecloud`.
 
 ---
 
 ## ⚙️ Setup
 
-### 1. Install PlaceholderAPI
-
-Drop [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) in `plugins/`, restart the server.
-
-### 2. That's it
-
-On enable, BetterDeathMessages detects PAPI and registers automatically. You'll see `· PAPI ✓` in the console banner:
+1. Put PlaceholderAPI in `plugins/` and restart. BetterDeathMessages registers `bdm` when it starts, and only if PlaceholderAPI is already enabled, so adding PlaceholderAPI later needs a restart (`/papi reload` is not enough).
+2. Check it with:
 
 ```
-21 death message templates loaded · PAPI ✓ · ready in 84ms
+/papi parse me %bdm_kills%
 ```
 
-### 3. Verify
+It prints a number. If it prints `%bdm_kills%` back, the expansion is not registered: restart the server with PlaceholderAPI installed.
 
-```
-/papi parse <yourname> %bdm_kills%
-# Returns: 0  (or your actual kill count)
-```
-
-> ⚠️ **Warning:** If PlaceholderAPI is missing or loads after BetterDeathMessages, placeholders will render literally as `%bdm_kills%`. Run `/papi reload` after installing PAPI mid-session.
+The expansion survives `/papi reload`.
 
 ---
 
-## 📋 Placeholder Reference
+## 📋 Placeholders
 
-| Placeholder | Returns | Example Output |
-|-------------|---------|----------------|
-| `%bdm_kills%` | Lifetime player kills | `89` |
-| `%bdm_deaths_total%` | Lifetime deaths (all causes) | `47` |
-| `%bdm_kdr%` | Kill / death ratio, 2 decimal places (divisor floored to 1) | `1.89` |
-| `%bdm_killstreak%` | Current consecutive kills (resets on death) | `3` |
+| Placeholder | Returns | Example |
+|-------------|---------|---------|
+| `%bdm_kills%` | Players this player has killed, all time | `89` |
+| `%bdm_deaths_total%` | Times this player has died, from any cause | `47` |
+| `%bdm_kdr%` | Kills divided by deaths, two decimals | `1.89` |
+| `%bdm_killstreak%` | Kills since this player last died | `3` |
 
-### Detailed Descriptions
+### How each one is counted
 
-#### `%bdm_kills%`
-Total kills the player has registered across the server's lifetime. Increments whenever the player is the killer in `PlayerDeathEvent` (direct hit or projectile).
+- **`%bdm_kills%`** goes up when this player kills another player, by hit or by projectile. Killing yourself or an NPC (Citizens and similar) does not count.
+- **`%bdm_deaths_total%`** counts every death: falls, lava, mobs, PvP, the void, everything.
+- **`%bdm_kdr%`** is `kills / deaths`, with deaths counted as at least 1, and always uses a dot as the decimal mark. A new player shows `0.00`; 10 kills and no deaths shows `10.00`.
+- **`%bdm_killstreak%`** goes back to `0` on any death. Kills blocked by the anti-farming rules in `config.yml` (`kill-streaks.same-victim` and `min-victim-alive-seconds`) still add to `%bdm_kills%` but do not raise the streak.
 
-#### `%bdm_deaths_total%`
-Total deaths across all categories — fall, lava, drowning, void, PvP, mob, unknown. The per-category breakdown is tracked internally (`deathsByCategory`) but is **not** exposed as a placeholder; query it via the [Developer API](#) if needed.
+The longest streak is saved too; it shows in `/deaths` and in the hover of PvP death messages, but there is no placeholder for it.
 
-#### `%bdm_kdr%`
-Kill/death ratio, computed as `totalKills / max(1, totalDeaths)` and formatted to 2 decimal places. The `max(1, …)` clamp prevents division-by-zero for fresh players.
+### Offline players
 
-| Kills | Deaths | `%bdm_kdr%` |
-|-------|--------|-------------|
-| 0 | 0 | `0.00` |
-| 10 | 0 | `10.00` |
-| 89 | 47 | `1.89` |
-| 1 | 1 | `1.00` |
+The placeholders only have a value for players who are online. For an offline player they return an empty text. To show the best players, use `/deaths top killers` or `/deaths top deaths`.
 
-#### `%bdm_killstreak%`
-The player's **current** kill streak — increments on every kill, resets to `0` on death. For the all-time best, the data is tracked internally as `longestKillStreak` but is not yet exposed as a placeholder.
+### Where the numbers come from
+
+Stats live in memory and are saved to `plugins/BetterDeathMessages/deaths.json` once a minute and when the server stops. Reading a placeholder never touches the disk.
 
 ---
 
-## 💡 Usage Examples
+## 💡 Examples
 
-### Scoreboard line (FeatherBoard / AnimatedScoreboard)
-
-```yaml
-lines:
-  - "&7Kills:  &a%bdm_kills%"
-  - "&7Deaths: &c%bdm_deaths_total%"
-  - "&7KDR:    &e%bdm_kdr%"
-  - "&7Streak: &6%bdm_killstreak%"
-```
-
-### TAB Plugin (TAB by NEZNAMY)
+Scoreboard lines:
 
 ```yaml
-tablist-name: "%player_name% &8[&a%bdm_kdr%&8]"
-header: "&6Server Top Hunter: &f%bdm_kills% kills"
+- "&7Kills: &a%bdm_kills%"
+- "&7Deaths: &c%bdm_deaths_total%"
+- "&7KDR: &e%bdm_kdr%"
+- "&7Streak: &6%bdm_killstreak%"
 ```
 
-### Chat format (EssentialsX / DeluxeChat)
+Chat format in a chat plugin that reads PlaceholderAPI:
 
-```yaml
-format: "{prefix}&7[&e%bdm_kdr%&7] {name}&7: {message}"
 ```
-
-### Holographic Displays
-
-```yaml
-hologram:
-  - "&6&l═══ Hunter Stats ═══"
-  - "&7Kills:  &a%bdm_kills%"
-  - "&7Deaths: &c%bdm_deaths_total%"
-  - "&7KDR:    &e%bdm_kdr%"
+&7[&e%bdm_kdr%&7] {name}&7: {message}
 ```
-
----
-
-## 🔗 Compatible Plugins
-
-| Plugin | Works With BetterDeathMessages Placeholders |
-|--------|---------------------------------------------|
-| TAB by NEZNAMY | ✅ |
-| FeatherBoard | ✅ |
-| CMI | ✅ |
-| AnimatedScoreboard | ✅ |
-| EssentialsX (chat format) | ✅ |
-| DeluxeChat | ✅ |
-| HolographicDisplays | ✅ (via PAPI bridge) |
-| DecentHolograms | ✅ |
-| ChatControlRed | ✅ |
-
----
-
-## 🧠 Implementation Notes
-
-- The expansion identifier is `bdm`, registered via Adventure's `PlaceholderExpansion`.
-- `persist()` returns `true`, so offline-player lookups work in plugins that support them (e.g. TAB's `@offline` placeholders).
-- Stats are read from the in-memory `ConcurrentHashMap` in [`DeathStatsService`](../src/main/java/com/ttsstudio/betterdeathmessages/service/DeathStatsService.java), which is hydrated from `deaths.json` on enable.
-- Placeholders return an empty string for `null` players. For unknown keys, they return `null` (PAPI's signal to render the raw placeholder).
-
-> 💡 **Tip:** Combine `%bdm_kdr%` with conditional placeholder plugins (e.g. PlaceholderAPI's `javascript` expansion) to award titles like "Veteran" at KDR ≥ 2.0.
 
 ---
 
